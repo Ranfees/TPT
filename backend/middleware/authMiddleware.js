@@ -3,8 +3,11 @@ const User = require("../models/User");
 
 const protect = async (req, res, next) => {
   try {
-    // Get token from cookie
-    const token = req.cookies.tptToken;
+    let token = req.cookies?.tptToken;
+
+    if (!token && req.headers.authorization?.startsWith("Bearer ")) {
+      token = req.headers.authorization.split(" ")[1];
+    }
 
     if (!token) {
       return res.status(401).json({
@@ -13,10 +16,7 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // Verify JWT
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // Find logged-in user
     const user = await User.findById(decoded.id);
 
     if (!user || !user.isActive) {
@@ -26,9 +26,7 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // Attach user information to request
     req.user = user;
-
     next();
   } catch (error) {
     return res.status(401).json({
@@ -38,4 +36,14 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { protect };
+const requireAdmin = (req, res, next) => {
+  if (!req.user || req.user.role !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Admin access required.",
+    });
+  }
+  next();
+};
+
+module.exports = { protect, requireAdmin };

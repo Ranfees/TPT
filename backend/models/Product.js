@@ -12,22 +12,15 @@ const productSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: [
-        "Bakery",
-        "Chocolate",
-        "Snacks",
-        "Coolbar",
-        "Fruits",
-        "Milk",
-        "Biscuits",
-        "Other",
-      ],
+      trim: true,
+      default: "Bakery",
     },
 
     productType: {
       type: String,
       required: true,
       enum: ["piece", "weight", "box_piece"],
+      default: "piece",
     },
 
     unit: {
@@ -72,6 +65,24 @@ const productSchema = new mongoose.Schema(
       type: Number,
       min: 1,
       default: null,
+    },
+
+    lastPurchasePrice: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+
+    sku: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    notes: {
+      type: String,
+      trim: true,
+      default: "",
     },
 
     isActive: {

@@ -5,39 +5,79 @@ const cookieParser = require("cookie-parser");
 
 const connectDB = require("./config/db");
 const healthRoutes = require("./routes/healthRoutes");
-
-const authRoutes=require('./routes/authRoutes')
-
+const authRoutes = require("./routes/authRoutes");
 const productRoutes = require("./routes/productRoutes");
+const inventoryRoutes = require("./routes/inventoryRoutes");
+const purchaseRoutes = require("./routes/purchaseRoutes");
+const saleRoutes = require("./routes/saleRoutes");
+const expenseRoutes = require("./routes/expenseRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
+const settingsRoutes = require("./routes/settingsRoutes");
 
 dotenv.config();
 
-const app = express();
+const createApp = () => {
+  const app = express();
 
-// Middlewares
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(cors({
-  origin: "http://localhost:5173",
-  credentials: true
-}));
-app.use(cookieParser());
+  const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
 
-app.use("/api/health", healthRoutes);
+  app.use(express.json({ limit: "2mb" }));
+  app.use(express.urlencoded({ extended: true }));
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error("Not allowed by CORS"));
+      },
+      credentials: true,
+    })
+  );
+  app.use(cookieParser());
 
-app.use("/api/auth",authRoutes)
+  app.use("/api/health", healthRoutes);
+  app.use("/api/auth", authRoutes);
+  app.use("/api/products", productRoutes);
+  app.use("/api/inventory", inventoryRoutes);
+  app.use("/api/purchases", purchaseRoutes);
+  app.use("/api/sales", saleRoutes);
+  app.use("/api/expenses", expenseRoutes);
+  app.use("/api/settings", settingsRoutes);
+  app.use("/api", analyticsRoutes);
 
-app.use("/api/products", productRoutes);
-
-// Start server
-const PORT = process.env.PORT || 5000;
-
-const startServer = async () => {
-  await connectDB();
-
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+  app.use((req, res) => {
+    res.status(404).json({
+      success: false,
+      message: `Route not found: ${req.method} ${req.originalUrl}`,
+    });
   });
+
+  app.use((err, req, res, next) => {
+    const status = err.statusCode || 500;
+    res.status(status).json({
+      success: false,
+      message: err.message || "Internal server error",
+    });
+  });
+
+  return app;
 };
 
-startServer();
+const app = createApp();
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
+  const startServer = async () => {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  };
+  startServer();
+}
+
+module.exports = { app, createApp };
