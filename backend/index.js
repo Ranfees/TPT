@@ -41,6 +41,9 @@ app.use(
   })
 );
 
+  // Parse API request bodies before they reach route handlers.
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
 
   app.use("/api/health", healthRoutes);
